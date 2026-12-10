@@ -1,0 +1,56 @@
+<?php
+
+use App\Http\Controllers\Api\HealthController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\AdminAuthController;
+use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Api\Admin\InventoryController as AdminInventoryController;
+use App\Http\Controllers\Api\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Api\CatalogController;
+use App\Http\Controllers\Api\CartController;
+use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\CheckoutController;
+use App\Http\Controllers\Api\OrderTrackingController;
+use App\Http\Controllers\Api\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Api\SimulatedPaymentController;
+
+Route::get('/health', HealthController::class);
+Route::get('/categories', [CatalogController::class, 'categories']);
+Route::get('/products', [CatalogController::class, 'products']);
+Route::get('/products/{slug}', [CatalogController::class, 'product']);
+Route::get('/cart', [CartController::class, 'show'])->middleware('throttle:120,1');
+Route::post('/cart/items', [CartController::class, 'add'])->middleware('throttle:30,1');
+Route::patch('/cart/items/{itemId}', [CartController::class, 'update'])->middleware('throttle:60,1');
+Route::delete('/cart/items/{itemId}', [CartController::class, 'remove'])->middleware('throttle:60,1');
+Route::delete('/cart/items', [CartController::class, 'remove'])->middleware('throttle:30,1');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:60,1');
+Route::get('/orders/{orderId}/payment', [SimulatedPaymentController::class, 'show'])->middleware('throttle:60,1');
+Route::patch('/orders/{orderId}/payment/method', [SimulatedPaymentController::class, 'selectMethod'])->middleware('throttle:30,1');
+Route::post('/orders/{orderId}/payment/confirm', [SimulatedPaymentController::class, 'confirm'])->middleware('throttle:10,1');
+Route::get('/orders/{orderId}/payment/status', [SimulatedPaymentController::class, 'status'])->middleware('throttle:60,1');
+Route::get('/orders/track/{trackingToken}', [OrderTrackingController::class, 'show'])->middleware('throttle:30,1');
+Route::post('/admin/auth/login', [AdminAuthController::class, 'login'])->middleware('throttle:10,1');
+Route::middleware('auth:sanctum')->prefix('admin')->group(function (): void {
+    Route::post('/auth/logout', [AdminAuthController::class, 'logout']);
+    Route::get('/auth/me', [AdminAuthController::class, 'me']);
+    Route::get('/dashboard', DashboardController::class);
+    Route::get('/inventory', [AdminInventoryController::class, 'index']);
+    Route::get('/categories', [AdminCategoryController::class, 'index']);
+    Route::post('/categories', [AdminCategoryController::class, 'store']);
+    Route::get('/categories/{category}', [AdminCategoryController::class, 'show']);
+    Route::match(['put','patch'], '/categories/{category}', [AdminCategoryController::class, 'update']);
+    Route::post('/categories/{category}/multipart', [AdminCategoryController::class, 'updateMultipart']);
+    Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy']);
+    Route::get('/products', [AdminProductController::class, 'index']);
+    Route::post('/products', [AdminProductController::class, 'store']);
+    Route::get('/products/{product}', [AdminProductController::class, 'show']);
+    Route::match(['put','patch'], '/products/{product}', [AdminProductController::class, 'update']);
+    Route::post('/products/{product}/multipart', [AdminProductController::class, 'updateMultipart']);
+    Route::delete('/products/{product}', [AdminProductController::class, 'destroy']);
+    Route::get('/inventory', [AdminInventoryController::class, 'index']);
+    Route::get('/inventory/{inventory}/movements', [AdminInventoryController::class, 'movements']);
+    Route::post('/inventory/{inventory}/adjustments', [AdminInventoryController::class, 'adjust']);
+    Route::get('/orders', [AdminOrderController::class, 'index']);
+    Route::get('/orders/{order}', [AdminOrderController::class, 'show']);
+    Route::patch('/orders/{order}/status', [AdminOrderController::class, 'updateStatus']);
+});

@@ -1,0 +1,124 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+      target: development
+    working_dir: /app
+    command: npm run dev -- --hostname 0.0.0.0
+    ports:
+      - "${FRONTEND_PORT:-3001}:3000"
+    environment:
+      NODE_ENV: development
+      NEXT_DIST_DIR: .next-dev
+      NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-8000}/api
+      INTERNAL_API_URL: http://backend:8000/api
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+      - frontend_next:/app/.next-dev
+    depends_on:
+      backend:
+        condition: service_started
+    networks: [deskora]
+  backend:
+    build:
+      context: ./backend
+      target: development
+    working_dir: /var/www/html
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    environment:
+      APP_NAME: Deskora
+      APP_ENV: local
+      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_URL: http://localhost:${BACKEND_PORT:-8000}
+      APP_CIPHER: AES-256-CBC
+      APP_KEY: base64:c0rydrHSrQ2ODQAWa8kwlEKoFgGtdAnJlEU5dVEWBqw=
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: debug
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-deskora}
+      DB_USERNAME: ${POSTGRES_USER:-deskora}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-deskora_dev_password}
+      SESSION_DRIVER: cookie
+      FILESYSTEM_DISK: public
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      SANCTUM_STATEFUL_DOMAINS: localhost:${FRONTEND_PORT:-3001},127.0.0.1:${FRONTEND_PORT:-3001}
+      FRONTEND_URL: http://localhost:${FRONTEND_PORT:-3001}
+      DESKORA_ADMIN_EMAIL: ${DESKORA_ADMIN_EMAIL:-admin@deskora.id}
+      DESKORA_ADMIN_PASSWORD: ${DESKORA_ADMIN_PASSWORD:-admin123}
+      DESKORA_AUTO_SEED_DEMO_CATALOG: ${DESKORA_AUTO_SEED_DEMO_CATALOG:-true}
+    volumes:
+      - ./backend:/var/www/html
+      - backend_vendor:/var/www/html/vendor
+      - backend_storage:/var/www/html/storage
+      - backend_public:/var/www/html/storage/app/public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [deskora]
+  scheduler:
+    build:
+      context: ./backend
+      target: development
+    working_dir: /var/www/html
+    command: php artisan schedule:work
+    environment:
+      APP_NAME: Deskora
+      APP_ENV: local
+      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_URL: http://localhost:${BACKEND_PORT:-8000}
+      APP_CIPHER: AES-256-CBC
+      APP_KEY: base64:c0rydrHSrQ2ODQAWa8kwlEKoFgGtdAnJlEU5dVEWBqw=
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: debug
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-deskora}
+      DB_USERNAME: ${POSTGRES_USER:-deskora}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-deskora_dev_password}
+      SESSION_DRIVER: cookie
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+    volumes:
+      - ./backend:/var/www/html
+      - backend_vendor:/var/www/html/vendor
+      - backend_storage:/var/www/html/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [deskora]
+  postgres:
+    image: postgres:17.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-deskora}
+      POSTGRES_USER: ${POSTGRES_USER:-deskora}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deskora_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks: [deskora]
+networks:
+  deskora:
+    driver: bridge
+volumes:
+  postgres_data:
+  frontend_node_modules:
+  frontend_next:
+  backend_vendor:
+  backend_storage:
+  backend_public:

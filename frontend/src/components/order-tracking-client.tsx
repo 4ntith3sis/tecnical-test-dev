@@ -1,0 +1,20 @@
+"use client";
+import {useEffect,useState} from "react";
+import Link from "next/link";
+import {fetchTrackedOrder,type TrackedOrder} from "@/lib/order-api";
+import {formatPrice} from "@/components/product-card";
+import {imageUrl} from "@/lib/api";
+import {ProductVisual} from "@/components/product-visual";
+
+export function OrderTrackingClient({token,confirmation=false}:{token:string;confirmation?:boolean}){
+ const [order,setOrder]=useState<TrackedOrder|null>(null);const [error,setError]=useState("");
+ useEffect(()=>{let active=true;fetchTrackedOrder(token).then(data=>{if(active)setOrder(data)}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Unable to find this order.")});return()=>{active=false}},[token]);
+ if(error)return <main className="mx-auto max-w-3xl px-5 py-20"><h1 className="text-3xl">Order unavailable</h1><p role="alert" className="mt-4 text-stone-600">{error}</p><Link className="mt-6 inline-block underline" href="/">Return to Deskora</Link></main>;
+ if(!order)return <main className="mx-auto max-w-3xl px-5 py-20"><p>Loading order…</p></main>;
+ const steps=["pending_payment","processing","shipped","completed"];const current=steps.indexOf(order.order_status);
+  return <main className="mx-auto max-w-4xl px-5 py-14 sm:px-8"><p className="eyebrow">{confirmation?"Order received":"Order tracking"}</p><h1 className="mt-3 text-4xl font-medium tracking-[-.05em]">{confirmation?"Thank you for your order":"Order status"}</h1><p className="mt-3 text-sm text-stone-600">Order <strong>{order.order_number}</strong> · {new Date(order.created_at).toLocaleString()}</p>
+ <section className="mt-8 rounded-2xl bg-[#efeee9] p-6"><div className="flex flex-wrap justify-between gap-4"><div><p className="text-xs text-stone-500">Order status</p><p className="mt-1 font-semibold">{order.order_status.replaceAll("_"," ")}</p></div><div><p className="text-xs text-stone-500">Payment status</p><p className="mt-1 font-semibold">{order.payment_status}</p></div><div><p className="text-xs text-stone-500">Order total</p><p className="mt-1 font-semibold">{formatPrice(order.grand_total)}</p></div></div>
+ {order.order_status==="cancelled"?<p className="mt-6 rounded-xl bg-white p-4 text-sm">This order was cancelled.</p>:<ol className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">{steps.map((step,index)=><li key={step} className={`rounded-xl border p-3 text-xs capitalize ${index<=current?"border-stone-900 bg-white":"border-stone-300 text-stone-400"}`}><span className="mb-2 block">{index<=current?"✓":"○"}</span>{step.replaceAll("_"," ")}</li>)}</ol>}</section>
+ <section className="mt-8"><h2 className="text-lg font-semibold">Items</h2><div className="mt-3 divide-y divide-stone-200">{order.items.map((item,index)=><article key={`${item.sku}-${index}`} className="flex gap-4 py-4"><div className="h-16 w-16 overflow-hidden rounded-lg bg-stone-100"><ProductVisual src={imageUrl(item.product_image)} alt={item.product_name} name={item.product_name}/></div><div className="flex-1"><p className="text-sm font-medium">{item.product_name}</p><p className="mt-1 text-xs text-stone-500">SKU {item.sku} · Qty {item.quantity}</p><p className="mt-2 text-xs">{formatPrice(item.unit_price)} each</p></div><p className="text-sm font-semibold">{formatPrice(item.subtotal)}</p></article>)}</div></section>
+ <section className="mt-8"><h2 className="text-lg font-semibold">Order history</h2><ol className="mt-4 space-y-4 border-l border-stone-300 pl-5">{order.status_history.map((history,index)=><li key={`${history.status}-${index}`} className="relative"><span className="absolute -left-[25px] top-1 h-2.5 w-2.5 rounded-full bg-stone-900"/><p className="text-sm font-medium capitalize">{history.status.replaceAll("_"," ")}</p><p className="mt-1 text-xs text-stone-500">{new Date(history.created_at).toLocaleString()}</p>{history.note&&<p className="mt-1 text-xs text-stone-600">{history.note}</p>}</li>)}</ol></section><Link href="/" className="mt-10 inline-block text-sm underline">Continue browsing</Link></main>;
+}

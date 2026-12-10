@@ -1,0 +1,6 @@
+<?php
+namespace App\Models;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+class Product extends Model { use HasUuids, SoftDeletes, \Illuminate\Database\Eloquent\Factories\HasFactory, \App\Support\UniqueSlug; protected $fillable = ['category_id','name','sku','description','price','compare_at_price','discount_percentage','is_active']; protected function casts(): array { return ['price'=>'decimal:2','compare_at_price'=>'decimal:2','discount_percentage'=>'integer','is_active'=>'boolean']; } protected static function booted(): void { static::creating(function (self $product): void { $product->slug = self::makeUniqueSlug($product->name, 'products'); }); static::updating(function (self $product): void { $product->slug = $product->getOriginal('slug'); }); static::deleting(function (self $product): void { if ($product->isForceDeleting()) { $product->images()->each(fn ($image) => $image->delete()); } }); } public function category() { return $this->belongsTo(Category::class); } public function images() { return $this->hasMany(ProductImage::class)->orderBy('sort_order'); } public function variants() { return $this->hasMany(ProductVariant::class); } public function inventory() { return $this->hasOne(Inventory::class); } }

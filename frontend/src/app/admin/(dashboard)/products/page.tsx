@@ -1,0 +1,22 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Suspense } from "react";
+import { adminFetch, type AdminProduct, type ApiPage } from "@/lib/admin-api";
+
+export default function ProductsPage() {
+  return <Suspense fallback={<p className="p-6 text-stone-500">Loading products…</p>}><ProductsContent /></Suspense>;
+}
+
+function ProductsContent() {
+  const [items, setItems] = useState<AdminProduct[]>([]); const [search, setSearch] = useState(""); const [busy, setBusy] = useState(true); const [error, setError] = useState(""); const [token, setToken] = useState(""); const [page, setPage] = useState(1); const [lastPage, setLastPage] = useState(1);
+  async function load(t: string, currentPage = page, query = search) { setBusy(true); try { const result = await adminFetch<ApiPage<AdminProduct>>(`/admin/products?search=${encodeURIComponent(query)}&page=${currentPage}&per_page=10`, t); setItems(result.data); setLastPage(result.meta?.last_page ?? 1); setError(""); } catch (e) { setError(e instanceof Error ? e.message : "Unable to load products"); } finally { setBusy(false); } }
+  useEffect(() => { const t = sessionStorage.getItem("deskora_admin_token"); if (!t) { window.location.replace("/admin/login"); return; } setToken(t); void load(t, page, search); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, page]);
+  async function remove(id: string) { if (!confirm("Archive this product? It will no longer appear in the public catalog.")) return; try { await adminFetch(`/admin/products/${id}`, token, { method: "DELETE" }); await load(token); } catch (e) { alert(e instanceof Error ? e.message : "Unable to archive"); } }
+  return <section><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-sm font-medium text-amber-800">CATALOG</p><h1 className="mt-1 text-3xl font-semibold">Products</h1><p className="mt-2 text-sm text-stone-500">Manage product details, pricing and stock.</p></div><Link href="/admin/products/create" className="rounded-lg bg-stone-900 px-4 py-2.5 text-sm font-medium text-white">Add product</Link></div>
+    <div className="mt-8 rounded-xl border border-stone-200 bg-white"><div className="border-b border-stone-200 p-4"><input value={search} onChange={e=>{setPage(1);setSearch(e.target.value);}} placeholder="Search name or SKU…" className="w-full max-w-sm rounded-lg border border-stone-300 px-3 py-2 text-sm" /></div>
+    {error ? <p role="alert" className="p-8 text-sm text-red-700">{error}</p> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-stone-50 text-xs uppercase text-stone-500"><tr>{["Product","SKU","Category","Price","Stock","Status",""].map(x=><th key={x} className="px-4 py-3 font-medium">{x}</th>)}</tr></thead><tbody className="divide-y divide-stone-100">{busy ? <tr><td className="px-4 py-10 text-center text-stone-500" colSpan={7}>Loading products…</td></tr> : items.length === 0 ? <tr><td className="px-4 py-10 text-center text-stone-500" colSpan={7}>No products found. Add your first product.</td></tr> : items.map(p=><tr key={p.id}><td className="px-4 py-4 font-medium">{p.name}</td><td className="px-4 py-4 text-stone-600">{p.sku}</td><td className="px-4 py-4">{p.category?.name ?? "—"}</td><td className="px-4 py-4">Rp {Number(p.price).toLocaleString("id-ID")}</td><td className="px-4 py-4">{p.inventory?.quantity ?? 0}</td><td className="px-4 py-4"><span className={`rounded-full px-2.5 py-1 text-xs ${p.is_active?"bg-emerald-50 text-emerald-700":"bg-stone-100 text-stone-600"}`}>{p.is_active?"Active":"Inactive"}</span></td><td className="px-4 py-4"><div className="flex gap-3"><Link className="text-amber-800 hover:underline" href={`/admin/products/${p.id}`}>View</Link><Link className="text-stone-700 hover:underline" href={`/admin/products/${p.id}/edit`}>Edit</Link><button onClick={()=>void remove(p.id)} className="text-red-700 hover:underline">Archive</button></div></td></tr>)}</tbody></table></div>}
+    <div className="flex items-center justify-between border-t border-stone-200 p-4 text-sm"><span className="text-stone-500">Page {page} of {lastPage}</span><div className="flex gap-2"><button disabled={page<=1} onClick={()=>setPage(page-1)} className="rounded border px-3 py-1.5 disabled:opacity-40">Previous</button><button disabled={page>=lastPage} onClick={()=>setPage(page+1)} className="rounded border px-3 py-1.5 disabled:opacity-40">Next</button></div></div></div>
+  </section>;
+}
