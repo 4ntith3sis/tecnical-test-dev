@@ -1,6 +1,6 @@
 # Deskora — Deployment Readiness (Vercel + Railway + PostgreSQL)
 
-**Verdict: NOT READY FOR DEPLOYMENT; STAGING DEPLOYMENT BLOCKED.** Local checks have evidence, but no Vercel/Railway access, staging domain, or dedicated staging database is available. Current backend build is development-oriented, local debug is enabled, CORS is localhost-only, and browser QA/storage/scheduler hosting remain unverified. No hosted deployment or production change was attempted. Phase 10 setup guides/report: `docs/deployment/`.
+**Verdict: STAGING PREVIEW DEPLOYED; FUNCTIONAL DEMO BLOCKED BY DB AUTH.** Public Vercel Preview responds 200 and Railway API `/api/health` responds 200. However, catalog/admin endpoints return 500 because Railway API to staging Postgres authentication fails. Staging DB was verified empty; no migrations or seeds completed. Runtime storage, exact CORS/cookie behavior, scheduler and hosted browser QA remain unverified. No production application deployment was performed. Phase 10 setup guides/report: `docs/deployment/`.
 
 ## Target mapping
 

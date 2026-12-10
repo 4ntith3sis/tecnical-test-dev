@@ -15,3 +15,5 @@ backend/.env
 backend/bootstrap/cache/*.php
 backend/storage/*.key
 .DS_Store
+.vercel
+.env*

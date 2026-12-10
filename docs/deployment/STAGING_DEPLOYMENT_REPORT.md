@@ -7,11 +7,11 @@ Date: 2026-12-10. No secrets or credentials are included.
 | Component | Status | Evidence |
 |---|---|---|
 | Vercel project preparation | PASS | New `deskora-staging` project created; Next.js, root `frontend`, `npm run build`, `npm install`, Node 20.x, Next default output; GitHub repo connected |
-| Vercel frontend deployment | BLOCKED | No `NEXT_PUBLIC_API_URL` because Railway staging API/domain does not exist yet; no deployment created |
+| Vercel frontend deployment | READY (LIMITED) | Public Preview `https://deskora-staging-nbwtifjfp-4nt.vercel.app` responds 200; staging API is configured, but catalog fallback remains until DB issue is resolved |
 | Railway CLI setup | PASS | Railway CLI 5.80.0 installed; `railway whoami` authenticated |
 | Railway staging project/environment | PASS | New project `deskora-staging`, explicit environment `staging` |
-| Railway Laravel API staging | PARTIAL | GitHub source connected, `railway.json` selects root-context `backend/Dockerfile`; first configured build revealed stale root railway.json / wrong context and failed. Corrected Dockerfile paths and rebuild pending |
-| Dedicated PostgreSQL staging | PARTIAL | `Postgres-BiiS` in staging reports SUCCESS, one replica and READY 500 MB volume; app connection and empty state not queried |
+| Railway Laravel API staging | PARTIAL | `/api/health` responds 200. Catalog/admin DB requests return 500 while Postgres password authentication fails |
+| Dedicated PostgreSQL staging | PARTIAL | `Postgres-BiiS` in staging reports SUCCESS; SSH tunnel confirmed expected `railway` database, `postgres` user and zero public tables before migration |
 | Storage | BLOCKED | Railway persistence/object storage not provisioned or tested |
 | Scheduler | BLOCKED | App schedule audited, but no staging scheduled job; local job targets development DB |
 | Production impact | NONE | No production deployment/access/change performed |
@@ -21,7 +21,7 @@ Date: 2026-12-10. No secrets or credentials are included.
 - Railway project: `deskora-staging` (`1c512bd1-20b9-44d6-8e1c-100419fed36a`), environment `staging` (`a54038d2-9568-4494-ba48-335a2057e67d`).
 - Staging PostgreSQL service: `Postgres-BiiS` (`2892869e-30fc-4d14-934a-486954c678e8`), deployment reports SUCCESS; one replica, 500 MB volume READY.
 - A separate `Postgres` service was provisioned in the project's default `production` environment before the explicit staging environment existed. It is not to be used by staging; review/stop it in Railway after confirming the environment/service identity. No credentials or connection values are recorded here.
-- No API service/domain, Vercel deployment URL, or staging frontend URL exists yet; none is claimed.
+- API domain: `https://deskora-api-staging.up.railway.app`; public Vercel Preview: `https://deskora-staging-nbwtifjfp-4nt.vercel.app`.
 
 ## C. Configuration summary (audited, not installed on hosts)
 
@@ -51,7 +51,7 @@ See `STAGING_SMOKE_TEST.md`. Only local frontend typecheck/build and prior isola
 
 ## F. Final verdict
 
-**STAGING DEPLOYMENT BLOCKED (platform foundation partly provisioned).** Vercel is configured but not deployed. Railway project/environment, dedicated staging Postgres, and API service are provisioned. Railway GitHub connection works, but initial build used stale configuration and failed at Docker context paths. Corrected repo-root Dockerfile/config changes are local and need commit/push/rebuild. API domain, DB verification, migrations/seeds, storage, scheduler and hosted smoke remain blocked. The redundant default-environment Postgres still reports one replica RUNNING. No external production environment was changed.
+**STAGING DEMO PARTIALLY READY.** Public Vercel Preview and Railway API health are live. Railway staging Postgres is confirmed empty, but password authentication between the API and Postgres fails, so migrations/seeds and catalog/admin flows have not completed. README and staging image config are locally updated and need commit/push plus another Preview build. No production application deployment was performed; the unrelated default-environment Postgres was not modified.
 
 ## G. Next recommendation
 

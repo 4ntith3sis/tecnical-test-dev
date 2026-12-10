@@ -2,7 +2,7 @@
 
 ## Status
 
-**Deployment: BLOCKED.** No Vercel, Railway, or GitHub deployment access/project details or staging domains are available in this workspace. Nothing was deployed and no production environment was changed.
+**Deployment: PARTIALLY PREPARED / BLOCKED.** Vercel project `deskora-staging` is connected to GitHub. Railway project `deskora-staging`, environment `staging`, and PostgreSQL service `Postgres-BiiS` are provisioned; service reports SUCCESS, one replica, volume READY. No Railway API service/domain, migration or seed exists. A separate Postgres resource exists in the new project's default `production` environment and must not be used for staging. No external production project/environment was changed.
 
 ## Intended topology
 
@@ -36,4 +36,4 @@ Use a dedicated staging Railway project/environment and a PostgreSQL instance cr
 
 ## Acceptance state
 
-Hosted Vercel, Railway API, PostgreSQL, migrations, seeding, CORS, images, and scheduler remain BLOCKED until provisioned and verified using `STAGING_DEPLOYMENT_REPORT.md` and `STAGING_SMOKE_TEST.md`.
+Vercel settings and Railway project/environment/Postgres foundation are prepared. Hosted deployments, app-to-DB verification, migrations, seeding, CORS, images, and scheduler remain BLOCKED pending deterministic API runtime and verification using `STAGING_DEPLOYMENT_REPORT.md` and `STAGING_SMOKE_TEST.md`.

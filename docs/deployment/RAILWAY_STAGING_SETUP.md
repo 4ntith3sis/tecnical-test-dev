@@ -2,7 +2,7 @@
 
 ## Current deployability assessment
 
-**Current status: deterministic image locally verified; Railway build retry required.** Railway project `deskora-staging` and explicit `staging` environment exist. `Postgres-BiiS` is RUNNING. Service `deskora-api` is connected to monorepo `main`. Railway picked up Dockerfile path from stale root config on the first configured build; logs showed Dockerfile still referenced legacy paths, which failed. Root-context Dockerfile paths have since been corrected and build passed locally for the repository root. Commit/push and a new Railway build are still required. Unused default-environment `Postgres` still reports one replica RUNNING. No migration or seed has run.
+**Current status: Railway API staging deployed and healthy, but catalog is blocked by DB authentication.** Railway project `deskora-staging` and explicit `staging` environment exist. `Postgres-BiiS` runs in staging and the API has a public HTTPS domain. `/api/health` responds 200, while catalog calls fail because the database password currently used by the API does not authenticate to Postgres. The DB was confirmed empty through a staging-only SSH tunnel. No migration/seed succeeded. Do not add migration to the API start command; restore API health-only start after troubleshooting. No production app deployment was made.
 
 ## Required deployment preparation
 
@@ -30,4 +30,4 @@ Do not set `DB_URL` to development/production. Verify the resolved connection re
 
 ## Runtime verification
 
-After the deterministic service is built and attached to staging Postgres: verify boot, HTTPS health endpoint, safe error handling with `APP_DEBUG=false`, public catalog APIs, unauthenticated admin 401, authorized admin bearer-token flow, storage write/read/delete in staging fixture, migration status, and scheduler process configuration. No such hosted checks have yet run.
+API boot and HTTPS health were verified. Catalog/admin DB operations remain blocked by password authentication. Once verified, run migration and approved seed manually, then test public catalog, admin login/token, upload fixture and scheduler. Do not run schema migration from the web server start command.
