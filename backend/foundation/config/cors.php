@@ -5,6 +5,8 @@ return [
     'allowed_methods' => ['*'],
     'allowed_origins' => array_filter(array_unique([
         env('FRONTEND_URL', 'http://localhost:3001'),
+        'https://deskora-staging.vercel.app',
+        'https://deskora-staging-dml5fsyo4-4nt.vercel.app',
         'http://localhost:3000',
         'http://127.0.0.1:3000',
         'http://127.0.0.1:3001',

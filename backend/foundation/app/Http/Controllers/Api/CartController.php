@@ -137,7 +137,10 @@ class CartController extends Controller
     private function cartCookie(?string $plain)
     {
         if (!$plain) return null;
-        return cookie(self::COOKIE, $plain, self::TTL_DAYS * 24 * 60, '/', null, app()->environment('production'), true, false, 'lax');
+        // The storefront and API are on separate HTTPS domains in staging; allow
+        // the guest-cart token on cross-site fetches (CORS + credentials).
+        $secure = app()->environment('production', 'staging');
+        return cookie(self::COOKIE, $plain, self::TTL_DAYS * 24 * 60, '/', null, $secure, true, false, $secure ? 'none' : 'lax');
     }
 
     private function stock(string $productId, ?string $variantId, bool $lock = false): int
