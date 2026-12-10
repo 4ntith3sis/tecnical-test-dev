@@ -15,6 +15,8 @@
 /node_modules
 /public/build
 /public/hot
+# The runtime/container owns the public storage symlink. Keep the path absent
+# in local checkouts so Railway can package the source without dereferencing it.
 /public/storage
 /storage/*.key
 /storage/pail
