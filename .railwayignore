@@ -1,0 +1,3 @@
+# Ignore the Laravel public-storage symlink: the image creates its own symlink
+# at build/runtime for the container filesystem.
+backend/public/storage
