@@ -1,20 +1,46 @@
-FROM composer:2.8.10 AS composer-bin
-FROM php:8.2.28-cli-bookworm AS development
-RUN apt-get update && apt-get install -y --no-install-recommends git unzip libpq-dev libzip-dev libicu-dev \
-    && docker-php-ext-install pdo_pgsql pgsql bcmath intl zip pcntl \
-    && rm -rf /var/lib/apt/lists/*
-COPY --from=composer-bin /usr/bin/composer /usr/bin/composer
+# Railway repository-root build context; source and lockfile are under backend/.
+# No dependency resolution occurs at runtime.
+FROM --platform=$BUILDPLATFORM composer:2.8.10 AS dependencies
+WORKDIR /app
+COPY backend/composer.json backend/composer.lock ./
+COPY backend/artisan ./artisan
+COPY backend/bootstrap/ bootstrap/
+COPY backend/config/ config/
+COPY backend/database/ database/
+COPY backend/routes/ routes/
+COPY backend/foundation/app/ app/
+COPY backend/foundation/bootstrap/ bootstrap/
+COPY backend/foundation/config/ config/
+COPY backend/foundation/database/ database/
+COPY backend/foundation/routes/ routes/
+COPY backend/config/filesystems.php config/filesystems.php
+COPY backend/config/logging.php config/logging.php
+COPY backend/config/cache.php config/cache.php
+COPY backend/config/session.php config/session.php
+COPY backend/bootstrap/providers.php bootstrap/providers.php
+RUN composer install --no-dev --no-interaction --prefer-dist --no-progress --no-scripts --optimize-autoloader
+
+FROM --platform=$TARGETPLATFORM php:8.2.28-cli-bookworm AS runtime
+RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev libzip-dev libicu-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && docker-php-ext-install pdo_pgsql bcmath intl zip pcntl
 WORKDIR /var/www/html
-COPY composer.json /opt/deskora-foundation/composer.json
-COPY foundation/app/ /opt/deskora-foundation/app/
-COPY foundation/bootstrap/ /opt/deskora-foundation/bootstrap/
-COPY foundation/config/ /opt/deskora-foundation/config/
-COPY foundation/database/ /opt/deskora-foundation/database/
-COPY foundation/routes/ /opt/deskora-foundation/routes/
-COPY foundation/tests/ /opt/deskora-foundation/tests/
-COPY foundation/phpunit.xml /opt/deskora-foundation/phpunit.xml
-COPY docker-entrypoint.sh /usr/local/bin/deskora-entrypoint
-RUN chmod +x /usr/local/bin/deskora-entrypoint
+COPY backend/ .
+# The foundation tree is authoritative for application code and Laravel config.
+COPY backend/foundation/app/ app/
+COPY backend/foundation/bootstrap/ bootstrap/
+COPY backend/foundation/config/ config/
+COPY backend/foundation/database/ database/
+COPY backend/foundation/routes/ routes/
+COPY backend/config/filesystems.php config/filesystems.php
+COPY backend/config/logging.php config/logging.php
+COPY backend/config/cache.php config/cache.php
+COPY backend/config/session.php config/session.php
+COPY backend/bootstrap/providers.php bootstrap/providers.php
+COPY --from=dependencies /app/vendor/ vendor/
+RUN php artisan package:discover --ansi \
+    && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs storage/app/private storage/app/public bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache
+USER www-data
 EXPOSE 8000
-ENTRYPOINT ["deskora-entrypoint"]
-CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+CMD ["sh", "-c", "exec php artisan serve --host=0.0.0.0 --port=${PORT:-8000}"]

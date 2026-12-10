@@ -4,7 +4,12 @@ Status vocabulary: PASS requires observed evidence; BLOCKED means an external pr
 
 | Check | Status | Evidence / prerequisite |
 |---|---|---|
-| Vercel staging deployment and homepage | BLOCKED | No Vercel project/access/deployment URL available |
+| Vercel project configuration/repo link | PASS | `deskora-staging` connected to GitHub; root `frontend`, Next.js, build/install, Node 20.x verified in project settings |
+| Vercel staging deployment and homepage | BLOCKED | No Railway staging API/domain; Vercel env vars intentionally unset and no deployment created |
+| Railway staging project/environment | PASS | New `deskora-staging` project and explicit `staging` environment verified with CLI |
+| Railway staging PostgreSQL service/volume | PARTIAL | `Postgres-BiiS` reports SUCCESS, one replica, volume READY (500 MB); app connection and empty-state SQL check not yet run |
+| Railway API staging service | PARTIAL | `deskora-api` is connected to GitHub monorepo `main`; Dockerfile build configuration was attempted but build failed on stale Dockerfile/context. Corrected root-context Dockerfile is local; retry pending |
+| Backend Docker image build and health | PASS local only | Locked dependency image built locally; required PHP extensions present and Laravel `/up` returned HTTP 200. No Railway deployment or DB connection used |
 | Vercel build | PARTIAL local only | Local Next typecheck and production build passed; not a hosted build |
 | Catalog/categories/product detail/category filtering/search | BLOCKED hosted | No staging API/frontend deployment |
 | Cart/checkout/payment browser integration | NOT TESTED | No browser automation or hosted staging; backend isolated feature tests are not a browser smoke test |

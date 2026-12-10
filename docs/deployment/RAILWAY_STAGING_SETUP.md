@@ -2,13 +2,13 @@
 
 ## Current deployability assessment
 
-Railway project/service access was unavailable; no service was created. `backend/Dockerfile` is explicitly development-oriented: PHP CLI, `artisan serve`, generated Laravel overlay, startup `composer update`, and foundation source copying from `backend/foundation`. Do **not** treat it as a production-ready deterministic image without resolving that build architecture. Although `backend/composer.lock` exists, the current entrypoint deletes it and updates dependencies on first initialization.
+**Current status: deterministic image locally verified; Railway build retry required.** Railway project `deskora-staging` and explicit `staging` environment exist. `Postgres-BiiS` is RUNNING. Service `deskora-api` is connected to monorepo `main`. Railway picked up Dockerfile path from stale root config on the first configured build; logs showed Dockerfile still referenced legacy paths, which failed. Root-context Dockerfile paths have since been corrected and build passed locally for the repository root. Commit/push and a new Railway build are still required. Unused default-environment `Postgres` still reports one replica RUNNING. No migration or seed has run.
 
 ## Required deployment preparation
 
-Before connecting Railway, reconcile deployment source layout: the checked-in implementation is split between `backend/foundation` and runtime overlay files copied by `docker-entrypoint.sh`. Produce a deterministic build from the committed source and `composer.lock`; avoid generating app source or changing dependencies on service startup. Keep the repository monorepo. A Railway Dockerfile/root directory strategy must account for `backend/Dockerfile` context and all foundation files; verify from a clean build.
+Configure the Railway service to the existing GitHub monorepo and branch, using Dockerfile path `backend/Dockerfile` (repository root build context). The Dockerfile uses root-relative COPY paths; verify it through a source deployment before provisioning runtime values. Keep the repository monorepo.
 
-Use HTTPS ingress and Laravel `public/` as web document root. Do not expose repository root, `.env`, `storage` private files, or source/config files. The existing Docker CMD is `php artisan serve`; this is for local development and is not accepted as a hardened production web server setup without platform review.
+Use HTTPS ingress and Laravel `public/` as web document root. Do not expose repository root, `.env`, `storage` private files, or source/config files. Current container CMD uses `php artisan serve`; acceptable only as a staging smoke target pending review for hardened production use.
 
 ## Runtime variables (Railway secret manager)
 
